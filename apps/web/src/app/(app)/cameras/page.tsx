@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { StreamStatus, displayTime } from '@/components/StreamStatus';
+import { usePoll } from '@/lib/use-poll';
 import {
   Camera,
   OnvifDiscoverResult,
   camerasApi,
-  getToken,
   User,
   authApi,
 } from '@/lib/api';
@@ -14,18 +15,12 @@ import {
 type AddMode = 'manual' | 'onvif';
 
 export default function CamerasPage() {
-  const [cameras, setCameras] = useState<Camera[]>([]);
+  const { data: cameras, failed, reload } = usePoll(camerasApi.list);
   const [user, setUser] = useState<User | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [addMode, setAddMode] = useState<AddMode>('onvif');
 
-  async function reload() {
-    setCameras(await camerasApi.list());
-  }
-
   useEffect(() => {
-    if (!getToken()) return;
-    reload();
     authApi.me().then(setUser);
   }, []);
 
@@ -80,7 +75,7 @@ export default function CamerasPage() {
         </div>
       )}
 
-      <CameraTable
+      {failed ? <p role="alert">Camera status unavailable. Retrying…</p> : cameras ? <CameraTable
         cameras={cameras}
         isAdmin={isAdmin}
         onDelete={async (id) => {
@@ -88,7 +83,7 @@ export default function CamerasPage() {
           await camerasApi.remove(id);
           reload();
         }}
-      />
+      /> : <p>Loading cameras…</p>}
     </div>
   );
 }
@@ -451,7 +446,7 @@ function CameraTable({
             <th className="p-3">Status</th>
             <th className="p-3">AI</th>
             <th className="p-3">Last score</th>
-            <th className="p-3">Path</th>
+            <th className="p-3">Last stream data</th>
             {isAdmin && <th className="p-3" />}
           </tr>
         </thead>
@@ -466,13 +461,13 @@ function CameraTable({
                   {c.name}
                 </Link>
               </td>
-              <td className="p-3 font-mono text-xs">{c.status}</td>
+              <td className="p-3"><StreamStatus camera={c} /></td>
               <td className="p-3">{c.aiEnabled ? 'On' : 'Off'}</td>
               <td className="p-3">
                 {c.lastScore != null ? c.lastScore.toFixed(2) : '—'}
               </td>
-              <td className="p-3 font-mono text-xs text-slate-500">
-                {c.mtxPath}
+              <td className="p-3 text-xs text-slate-400">
+                {displayTime(c.lastStreamAt)}
               </td>
               {isAdmin && (
                 <td className="p-3 text-right">

@@ -18,6 +18,7 @@ import { UpdateCameraDto } from './dto/update-camera.dto';
 import { OnvifDiscoverDto } from './dto/onvif-discover.dto';
 import { OnvifAddCameraDto } from './dto/onvif-add.dto';
 import { OnvifDiscoveryService } from './onvif-discovery.service';
+import { previewRtsp } from '../common/crypto.util';
 
 @Controller('cameras')
 @UseGuards(JwtAuthGuard)
@@ -35,8 +36,15 @@ export class CamerasController {
   @Post('onvif/discover')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
-  discoverOnvif(@Body() dto: OnvifDiscoverDto) {
-    return this.onvif.discover(dto);
+  async discoverOnvif(@Body() dto: OnvifDiscoverDto) {
+    const result = await this.onvif.discover(dto);
+    return {
+      ...result,
+      suggestedRtspUrl: result.suggestedRtspUrl && previewRtsp(result.suggestedRtspUrl),
+      profiles: result.profiles.map((p) => ({
+        ...p, rtspUrl: p.rtspUrl && previewRtsp(p.rtspUrl),
+      })),
+    };
   }
 
   @Post('onvif/add')

@@ -12,15 +12,14 @@ export type User = {
 export type Camera = {
   id: string;
   name: string;
-  rtspUrl: string;
-  username?: string | null;
-  hasPassword: boolean;
   aiEnabled: boolean;
   scoreThreshold: number;
   site?: string | null;
   tags?: string | null;
   mtxPath: string;
-  status: 'OFFLINE' | 'STREAMING' | 'ERROR';
+  status: 'OFFLINE' | 'STREAMING' | 'ERROR' | 'CHECKING' | 'UNKNOWN';
+  checkedAt: string | null;
+  lastStreamAt: string | null;
   lastScore?: number | null;
   hlsUrl: string;
   webrtcUrl: string;
@@ -152,4 +151,28 @@ export const alertsApi = {
     api<Alert>(`/alerts/${id}/ack`, { method: 'PATCH' }),
   falsePositive: (id: string) =>
     api<Alert>(`/alerts/${id}/false-positive`, { method: 'PATCH' }),
+};
+
+export type Incident = {
+  id: string;
+  cameraId: string | null;
+  cameraName: string;
+  site: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  removed: boolean;
+  stalled: boolean;
+  acknowledgedAt: string | null;
+  operator: { name: string } | null;
+};
+
+export const incidentsApi = {
+  list: (query: string) => api<{
+    items: Incident[];
+    active: number;
+    pending: number;
+    pages: number;
+    total: number;
+  }>(`/incidents?${query}`),
+  ack: (id: string) => api<Incident>(`/incidents/${id}/ack`, { method: 'PATCH' }),
 };

@@ -13,6 +13,8 @@ enum Role {
 }
 
 enum CameraStatus {
+  UNKNOWN
+  CHECKING
   OFFLINE
   STREAMING
   ERROR
@@ -26,6 +28,7 @@ model User {
   role         Role     @default(OPERATOR)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  acknowledgedIncidents StreamIncident[]
 }
 
 model Camera {
@@ -39,11 +42,36 @@ model Camera {
   site           String?
   tags           String?
   mtxPath        String       @unique
-  status         CameraStatus @default(OFFLINE)
+  status         CameraStatus @default(UNKNOWN)
+  sourceRevision Int          @default(0)
+  checkedAt      DateTime?
+  lastStreamAt   DateTime?
+  failureSince   DateTime?
+  receivedBytes  BigInt?
   lastScore      Float?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   alerts         Alert[]
+  incidents      StreamIncident[]
+}
+
+model StreamIncident {
+  id             String    @id @default(uuid())
+  cameraId       String?
+  camera         Camera?   @relation(fields: [cameraId], references: [id], onDelete: SetNull)
+  cameraName     String
+  site           String?
+  startedAt      DateTime
+  endedAt        DateTime?
+  removed        Boolean   @default(false)
+  stalled        Boolean
+  acknowledgedAt DateTime?
+  acknowledgedBy String?
+  operator       User?     @relation(fields: [acknowledgedBy], references: [id], onDelete: SetNull)
+
+  // Additional partial unique index for open incidents lives in the migration.
+  @@index([cameraId, startedAt])
+  @@index([startedAt])
 }
 
 model Alert {

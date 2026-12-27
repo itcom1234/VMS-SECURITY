@@ -65,14 +65,14 @@ export function classifyOnvifError(err: unknown): {
   ) {
     return {
       code: 'UNREACHABLE',
-      message: `Cannot reach camera at the given host/port — ${text}`,
+      message: 'Cannot reach camera at the given host/port.',
     };
   }
   if (/not onvif|wsdl|soap fault|unknown device|capabilities/i.test(lower)) {
     return {
       code: 'NOT_ONVIF',
-      message: `Device did not respond as ONVIF — ${text}`,
+      message: 'Device did not respond as ONVIF.',
     };
   }
-  return { code: 'UNKNOWN', message: text };
+  return { code: 'UNKNOWN', message: 'ONVIF request failed.' };
 }

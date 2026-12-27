@@ -7,7 +7,7 @@ Self-hosted CCTV VMS with per-camera RTSP, live multi-tile view, and AI anomaly 
 ## Quick start (Docker Compose)
 
 ```bash
-cp .env.example .env   # edit secrets for production
+cp .env.example .env   # set a unique MTX_API_PASSWORD; replace all development secrets
 docker compose up --build
 ```
 
@@ -86,6 +86,23 @@ curl -sS -X POST http://localhost:3001/cameras/onvif/add \
 
 If a tile shows “Stream unavailable”, confirm MediaMTX is running and the camera URL is reachable from the MediaMTX container/host.
 
+## Stream Health & incident response
+
+**Upgrading Compose:** add a unique `MTX_API_PASSWORD` to your existing `.env` before starting the updated API and MediaMTX together. Keep `ENCRYPTION_KEY` unchanged. The API container applies the Prisma migration on start. It resets unverified MVP status flags, not camera registrations. The control API is bound to host loopback; Compose grants the Nest service a dedicated `vms` API account. Standalone MediaMTX defaults to local API access; configure the same account on both sides when using remote access. Protect the media network separately: a VMS login does not secure direct media ports.
+
+1. Check **Live View** or **Cameras**. Open the camera's status to see its filtered **Stream Health** log. The player reports actual browser playback separately from server ingest.
+2. Filter by camera, incident state and response. Filters survive reload. Fleet counters always cover all cameras; **Awaiting response** counts only open, unacknowledged incidents. The log also allows review of unacknowledged past outages. Times are WITA (Asia/Makassar).
+3. **Acknowledge** records the first responder and time without closing the outage. Check the preview, camera power, network and credentials. New incoming data closes the same incident automatically; a later outage creates a new record. Camera removal preserves history and marks open records removed, not recovered.
+
+The API polls MediaMTX v3 approximately every five seconds, even with no console open. It provisions only registered RTSP/ONVIF sources, including after a MediaMTX restart. **Continuous ingest replaces on-demand pulling**: budget camera connections, bandwidth and HLS remuxing for all configured cameras. No network discovery or probes beyond configured devices. The existing AI worker is a random-score stub and is unrelated to stream incidents.
+
+- Streaming requires a ready RTSP path with increasing received bytes. Not-ready paths and stalled traffic must persist for at least ten seconds across checks. This measures ingest, not camera power, video content, frozen images or end-to-end playback.
+- Checking / unverified / setup errors do not create outages. Samples older than 15 seconds expire; loss of MediaMTX telemetry does not close existing incidents. Check the control API credentials and path configuration if unverified status persists. Gaps in monitoring are not backfilled.
+- Admin and Operator JWTs can read `GET /incidents?cameraId=<uuid>&state=open&ack=pending&page=1` and `PATCH /incidents/:id/ack`. Optional state: `open|recovered|removed`; response: `pending|acknowledged`. Results are paged in groups of 20. Only admins can configure cameras. There is no client-side outage or recovery injection endpoint.
+- Source URLs are write-only and encrypted on new writes. Existing plaintext MVP URLs remain readable by the service; re-enter them to encrypt them. Replacing an address clears old credentials unless re-entered. The worker receives `mtxPath`, not source credentials.
+
+Tests: in `apps/api`, run `npm run test:streams` and `npm run test:onvif-util` after generating Prisma. For the full database test, provision an **empty disposable PostgreSQL database**, run `DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate deploy` and `npm run test:streams` with `TEST_DATABASE_URL` exported.
+
 ## Environment variables
 
 See [`.env.example`](.env.example). Important:
@@ -96,6 +113,7 @@ See [`.env.example`](.env.example). Important:
 | `REDIS_URL` | Queues / future BullMQ |
 | `JWT_SECRET` | API auth |
 | `ENCRYPTION_KEY` | 32-char key for RTSP password encryption at rest |
+| `MTX_API_PASSWORD` | Required for Compose; API-only MediaMTX account |
 | `WORKER_API_KEY` | Shared secret for AI worker → API |
 | `NEXT_PUBLIC_*` | Browser API + MediaMTX public URLs |
 | `ONVIF_TIMEOUT_MS` | Optional ONVIF SOAP timeout in ms (default `15000`) |
@@ -118,6 +136,7 @@ docs/             AI worker contract
 | Auth (JWT, Admin/Operator) | ✅ |
 | Camera CRUD + MediaMTX provision API | ✅ |
 | Live grid (HLS via hls.js) | ✅ |
+| Stream monitoring and persistent incidents | ✅ |
 | AI alerts + WebSocket push | ✅ |
 | AI inference (ONNX/YOLO) | 🔶 Stub random scores |
 | ONVIF discovery (IP + credentials) | ✅ |

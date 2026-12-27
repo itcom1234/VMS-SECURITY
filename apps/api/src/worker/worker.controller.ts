@@ -20,7 +20,6 @@ export class WorkerController {
         id: true,
         name: true,
         mtxPath: true,
-        rtspUrl: true,
         scoreThreshold: true,
         aiEnabled: true,
       },

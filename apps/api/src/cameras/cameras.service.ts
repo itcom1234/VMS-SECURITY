@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CameraStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
-import { buildRtspSource, encryptSecret } from '../common/crypto.util';
+import { encryptSecret, storeRtsp } from '../common/crypto.util';
+import { currentStatus } from './stream-health';
 import { MediaMtxService } from '../mediamtx/mediamtx.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCameraDto } from './dto/create-camera.dto';
@@ -16,15 +17,14 @@ function toPublicCamera(
   return {
     id: camera.id,
     name: camera.name,
-    rtspUrl: camera.rtspUrl,
-    username: camera.username,
-    hasPassword: Boolean(camera.passwordEnc),
     aiEnabled: camera.aiEnabled,
     scoreThreshold: camera.scoreThreshold,
     site: camera.site,
     tags: camera.tags,
     mtxPath: camera.mtxPath,
-    status: camera.status,
+    status: currentStatus(camera),
+    checkedAt: camera.checkedAt,
+    lastStreamAt: camera.lastStreamAt,
     lastScore: camera.lastScore,
     hlsUrl: mtx.hlsUrl(camera.mtxPath),
     webrtcUrl: mtx.webrtcUrl(camera.mtxPath),
@@ -97,7 +97,7 @@ export class CamerasService {
       data: {
         id,
         name: dto.name,
-        rtspUrl: dto.rtspUrl,
+        rtspUrl: storeRtsp(dto.rtspUrl),
         username: dto.username,
         passwordEnc,
         aiEnabled: dto.aiEnabled ?? true,
@@ -105,42 +105,33 @@ export class CamerasService {
         site: dto.site,
         tags: dto.tags,
         mtxPath,
-        status: CameraStatus.OFFLINE,
       },
     });
 
-    const source = buildRtspSource(
-      camera.rtspUrl,
-      camera.username,
-      camera.passwordEnc,
-    );
-    await this.mtx.provisionPath(mtxPath, source);
-
-    return toPublicCamera(
-      await this.prisma.camera.update({
-        where: { id },
-        data: { status: CameraStatus.STREAMING },
-      }),
-      this.mtx,
-    );
+    return toPublicCamera(camera, this.mtx);
   }
 
   async update(id: string, dto: UpdateCameraDto) {
     const existing = await this.prisma.camera.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Camera not found');
 
-    let passwordEnc = existing.passwordEnc;
-    if (dto.password !== undefined) {
-      passwordEnc = dto.password ? encryptSecret(dto.password) : null;
-    }
+    // Never forward saved credentials to a replacement address.
+    const replace = dto.rtspUrl !== undefined;
+    const changed = replace || dto.username !== undefined || dto.password !== undefined;
 
     const camera = await this.prisma.camera.update({
       where: { id },
       data: {
         name: dto.name,
-        rtspUrl: dto.rtspUrl,
-        username: dto.username,
-        passwordEnc,
+        rtspUrl: replace ? storeRtsp(dto.rtspUrl!) : undefined,
+        username: dto.username ?? (replace ? null : undefined),
+        passwordEnc: dto.password ? encryptSecret(dto.password)
+          : replace || dto.password !== undefined ? null : undefined,
+        ...(changed && {
+          sourceRevision: { increment: 1 },
+          status: CameraStatus.UNKNOWN,
+          checkedAt: null, lastStreamAt: null, failureSince: null, receivedBytes: null,
+        }),
         aiEnabled: dto.aiEnabled,
         scoreThreshold: dto.scoreThreshold,
         site: dto.site,
@@ -148,24 +139,21 @@ export class CamerasService {
       },
     });
 
-    if (dto.rtspUrl || dto.username !== undefined || dto.password !== undefined) {
-      const source = buildRtspSource(
-        camera.rtspUrl,
-        camera.username,
-        camera.passwordEnc,
-      );
-      await this.mtx.removePath(camera.mtxPath);
-      await this.mtx.provisionPath(camera.mtxPath, source);
-    }
-
     return toPublicCamera(camera, this.mtx);
   }
 
   async remove(id: string) {
-    const camera = await this.prisma.camera.findUnique({ where: { id } });
-    if (!camera) throw new NotFoundException('Camera not found');
+    const camera = await this.prisma.$transaction(async (tx) => {
+      const locked = await tx.camera.updateMany({
+        where: { id }, data: { sourceRevision: { increment: 1 } },
+      });
+      if (!locked.count) throw new NotFoundException('Camera not found');
+      await tx.streamIncident.updateMany({
+        where: { cameraId: id, endedAt: null }, data: { endedAt: new Date(), removed: true },
+      });
+      return tx.camera.delete({ where: { id } });
+    });
     await this.mtx.removePath(camera.mtxPath);
-    await this.prisma.camera.delete({ where: { id } });
     return { deleted: true };
   }
 }

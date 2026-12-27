@@ -24,7 +24,7 @@ export class AlertsService {
   async findOne(id: string) {
     const alert = await this.prisma.alert.findUnique({
       where: { id },
-      include: { camera: true },
+      include: { camera: { select: { id: true, name: true, mtxPath: true } } },
     });
     if (!alert) throw new NotFoundException('Alert not found');
     return alert;

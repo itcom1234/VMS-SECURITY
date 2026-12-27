@@ -116,10 +116,8 @@ export class OnvifDiscoveryService {
       let rtspUrl: string | null = null;
       try {
         rtspUrl = await this.fetchStreamUri(onvif, profile.token, profile);
-      } catch (err) {
-        this.logger.debug(
-          `No RTSP for profile ${profile.token}: ${String(err)}`,
-        );
+      } catch {
+        this.logger.debug('No RTSP stream for ONVIF profile');
       }
       if (rtspUrl) {
         rtspUrl = this.rewriteRtspHost(onvif, rtspUrl, host);
@@ -149,8 +147,8 @@ export class OnvifDiscoveryService {
         });
         const uri = stream?.uri;
         if (uri) return uri;
-      } catch (err) {
-        this.logger.debug(`Media1 getStreamUri failed: ${String(err)}`);
+      } catch {
+        this.logger.debug('Media1 getStreamUri failed');
       }
     }
     if (onvif.media2) {
@@ -160,8 +158,8 @@ export class OnvifDiscoveryService {
           protocol: 'RtspUnicast',
         });
         if (typeof uri === 'string' && uri) return uri;
-      } catch (err) {
-        this.logger.debug(`Media2 getStreamUri failed: ${String(err)}`);
+      } catch {
+        this.logger.debug('Media2 getStreamUri failed');
       }
     }
     if (!profile && onvif.profiles?.length) {

@@ -30,18 +30,18 @@ services:
   mediamtx:
     restart: unless-stopped
     image: bluenviron/mediamtx:1.9.3
+    # Default API access is loopback only. Add an API-only account for Nest.
+    environment:
+      MTX_AUTHINTERNALUSERS_0_USER: vms
+      MTX_AUTHINTERNALUSERS_0_PASS: ${MTX_API_PASSWORD:?Set MTX_API_PASSWORD in .env}
+      MTX_AUTHINTERNALUSERS_0_PERMISSIONS_0_ACTION: api
     ports:
       - "8554:8554"
       - "8888:8888"
       - "8889:8889"
-      - "9997:9997"
+      - "127.0.0.1:9997:9997"
     volumes:
       - ./infra/mediamtx/mediamtx.yml:/mediamtx.yml:ro
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:9997/v3/paths/list"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
 
   api:
     restart: unless-stopped
@@ -57,6 +57,7 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,http://127.0.0.1:3000}
       MTX_API_URL: http://mediamtx:9997
+      MTX_API_PASSWORD: ${MTX_API_PASSWORD:?Set MTX_API_PASSWORD in .env}
       MTX_HLS_PUBLIC_URL: ${NEXT_PUBLIC_MTX_HLS_URL:-http://localhost:8888}
       MTX_WEBRTC_PUBLIC_URL: ${NEXT_PUBLIC_MTX_WEBRTC_URL:-http://localhost:8889}
       WORKER_API_KEY: ${WORKER_API_KEY:-dev-worker-key-change-me}

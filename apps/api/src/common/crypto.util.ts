@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import { BadRequestException } from '@nestjs/common';
 
 const ALGO = 'aes-256-gcm';
 
@@ -29,19 +30,34 @@ export function decryptSecret(stored: string): string {
   ]).toString('utf8');
 }
 
+function parseRtsp(value: string): URL {
+  try {
+    const url = new URL(value);
+    if (url.hostname && ['rtsp:', 'rtsps:'].includes(url.protocol)) return url;
+  } catch {
+    // Do not include credentials or query tokens in errors.
+  }
+  throw new BadRequestException('Enter a valid RTSP or RTSPS address.');
+}
+
+// Some devices embed secrets in the path or query, not only in userinfo.
+export function storeRtsp(value: string) {
+  return `enc:${encryptSecret(parseRtsp(value).href)}`;
+}
+
+export function previewRtsp(value: string) {
+  const url = parseRtsp(value);
+  return `${url.protocol}//${url.host}/…`;
+}
+
 export function buildRtspSource(
   rtspUrl: string,
   username?: string | null,
   passwordEnc?: string | null,
 ): string {
-  if (!username) return rtspUrl;
-  try {
-    const url = new URL(rtspUrl);
-    const password = passwordEnc ? decryptSecret(passwordEnc) : '';
-    url.username = encodeURIComponent(username);
-    url.password = encodeURIComponent(password);
-    return url.toString();
-  } catch {
-    return rtspUrl;
-  }
+  // Read pre-migration plaintext URLs until the admin replaces them.
+  const url = parseRtsp(rtspUrl.startsWith('enc:') ? decryptSecret(rtspUrl.slice(4)) : rtspUrl);
+  if (username) url.username = encodeURIComponent(username);
+  if (passwordEnc) url.password = encodeURIComponent(decryptSecret(passwordEnc));
+  return url.href;
 }
