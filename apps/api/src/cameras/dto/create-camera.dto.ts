@@ -30,6 +30,10 @@ export class CreateCameraDto {
   aiEnabled?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  recordEnabled?: boolean;
+
+  @IsOptional()
   @IsNumber()
   @Min(0)
   @Max(1)

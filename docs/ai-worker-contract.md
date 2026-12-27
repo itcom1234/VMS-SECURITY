@@ -6,6 +6,8 @@
 |----------|------|---------|
 | `GET /worker/cameras` | Header `X-Worker-Key` | List cameras with `aiEnabled: true` |
 | `POST /worker/alerts` | Header `X-Worker-Key` | Ingest score; suppressed if below `scoreThreshold` |
+| `GET /worker/clips/pending` | Header `X-Worker-Key` | Stored clips ready for visual indexing |
+| `POST /worker/clips/:id/index` | Header `X-Worker-Key` | Persist clothing/hat/marking hits; not identity |
 
 ### `POST /worker/alerts` body
 

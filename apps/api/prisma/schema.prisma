@@ -49,10 +49,60 @@ model Camera {
   failureSince   DateTime?
   receivedBytes  BigInt?
   lastScore      Float?
+  recordEnabled  Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   alerts         Alert[]
   incidents      StreamIncident[]
+  clips          RecordingClip[]
+  hits           VisualHit[]
+}
+
+enum ClipStatus {
+  RECORDING
+  READY
+  INDEXING
+  INDEXED
+  FAILED
+}
+
+model RecordingClip {
+  id           String     @id @default(uuid())
+  cameraId     String
+  camera       Camera     @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+  startedAt    DateTime
+  endedAt      DateTime?
+  durationMs   Int?
+  filePath     String
+  status       ClipStatus @default(READY)
+  indexedAt    DateTime?
+  failReason   String?
+  createdAt    DateTime   @default(now())
+  hits         VisualHit[]
+
+  @@index([cameraId, startedAt])
+  @@index([status])
+}
+
+model VisualHit {
+  id            String   @id @default(uuid())
+  clipId        String
+  clip          RecordingClip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  cameraId      String
+  camera        Camera   @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+  observedAt    DateTime
+  offsetMs      Int
+  upperColor    String
+  lowerColor    String?
+  hasHat        Boolean  @default(false)
+  markings      String[]
+  thumbnailPath String?
+  bbox          Json?
+  createdAt     DateTime @default(now())
+
+  @@index([observedAt])
+  @@index([cameraId, observedAt])
+  @@index([upperColor])
 }
 
 model StreamIncident {

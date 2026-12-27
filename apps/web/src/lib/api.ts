@@ -21,6 +21,7 @@ export type Camera = {
   checkedAt: string | null;
   lastStreamAt: string | null;
   lastScore?: number | null;
+  recordEnabled: boolean;
   hlsUrl: string;
   webrtcUrl: string;
 };
@@ -164,6 +165,58 @@ export type Incident = {
   stalled: boolean;
   acknowledgedAt: string | null;
   operator: { name: string } | null;
+};
+
+export type SearchHit = {
+  id: string;
+  clipId: string;
+  cameraId: string;
+  cameraName: string;
+  site?: string | null;
+  observedAt: string;
+  offsetMs: number;
+  upperColor: string;
+  lowerColor?: string | null;
+  hasHat: boolean;
+  markings: string[];
+  thumbnailUrl: string;
+  clipUrl: string;
+  identityClaim: false;
+};
+
+export type SearchResult = {
+  identityClaim: false;
+  camerasSearched: number;
+  total: number;
+  items: SearchHit[];
+};
+
+export type RecordingClip = {
+  id: string;
+  cameraId: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationMs: number | null;
+  camera: { id: string; name: string };
+};
+
+export function mediaUrl(path: string) {
+  const token = getToken();
+  const join = path.includes('?') ? '&' : '?';
+  return `${API_URL}${path}${join}token=${encodeURIComponent(token ?? '')}`;
+}
+
+export const searchApi = {
+  vocabulary: () =>
+    api<{
+      upperColors: string[];
+      markings: string[];
+      maxCameras: number;
+      identityClaim: false;
+      note: string;
+    }>('/search/vocabulary'),
+  recordings: (query: string) => api<SearchResult>(`/search/recordings?${query}`),
+  clip: (id: string) => api<RecordingClip>(`/recordings/clips/${id}`),
 };
 
 export const incidentsApi = {

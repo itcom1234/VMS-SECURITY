@@ -167,6 +167,7 @@ function OnvifAddForm({ onSaved }: { onSaved: () => void }) {
         profileToken: profileToken || undefined,
         site: fd.get('site') || host.trim(),
         aiEnabled: fd.get('aiEnabled') === 'on',
+        recordEnabled: fd.get('recordEnabled') === 'on',
         scoreThreshold: Number(fd.get('scoreThreshold')),
       });
       await onSaved();
@@ -293,6 +294,10 @@ function OnvifAddForm({ onSaved }: { onSaved: () => void }) {
               <input type="checkbox" name="aiEnabled" defaultChecked />
               AI enabled
             </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="recordEnabled" />
+              Record camera
+            </label>
             <label className="text-sm">
               Threshold (0–1){' '}
               <input
@@ -335,6 +340,7 @@ function ManualRtspForm({ onSaved }: { onSaved: () => void }) {
         username: fd.get('username') || undefined,
         password: fd.get('password') || undefined,
         aiEnabled: fd.get('aiEnabled') === 'on',
+        recordEnabled: fd.get('recordEnabled') === 'on',
         scoreThreshold: Number(fd.get('scoreThreshold')),
         site: fd.get('site') || undefined,
       });
@@ -370,6 +376,10 @@ function ManualRtspForm({ onSaved }: { onSaved: () => void }) {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="aiEnabled" defaultChecked />
           AI enabled
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="recordEnabled" />
+          Record camera
         </label>
         <label className="text-sm">
           Threshold (0–1){' '}
@@ -445,6 +455,7 @@ function CameraTable({
             <th className="p-3">Name</th>
             <th className="p-3">Status</th>
             <th className="p-3">AI</th>
+            <th className="p-3">Record</th>
             <th className="p-3">Last score</th>
             <th className="p-3">Last stream data</th>
             {isAdmin && <th className="p-3" />}
@@ -463,6 +474,7 @@ function CameraTable({
               </td>
               <td className="p-3"><StreamStatus camera={c} /></td>
               <td className="p-3">{c.aiEnabled ? 'On' : 'Off'}</td>
+              <td className="p-3">{c.recordEnabled ? 'On' : 'Off'}</td>
               <td className="p-3">
                 {c.lastScore != null ? c.lastScore.toFixed(2) : '—'}
               </td>

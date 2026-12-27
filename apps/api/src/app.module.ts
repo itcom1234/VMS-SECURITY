@@ -7,6 +7,7 @@ import { HealthController } from './health.controller';
 import { EventsModule } from './events/events.module';
 import { WorkerModule } from './worker/worker.module';
 import { MediaMtxModule } from './mediamtx/mediamtx.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { MediaMtxModule } from './mediamtx/mediamtx.module';
     EventsModule,
     WorkerModule,
     MediaMtxModule,
+    SearchModule,
   ],
   controllers: [HealthController],
 })

@@ -32,6 +32,7 @@ export default function CameraDetailPage() {
         username: fd.get('username') || undefined,
         password: fd.get('password') || undefined,
         aiEnabled: fd.get('aiEnabled') === 'on',
+        recordEnabled: fd.get('recordEnabled') === 'on',
         scoreThreshold: Number(fd.get('scoreThreshold')),
       });
       for (const field of ['rtspUrl', 'username', 'password']) {
@@ -73,6 +74,14 @@ export default function CameraDetailPage() {
             defaultChecked={camera.aiEnabled}
           />
           AI enabled
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="recordEnabled"
+            defaultChecked={camera.recordEnabled}
+          />
+          Record this camera (opt-in, needed for smart search)
         </label>
         <input
           name="scoreThreshold"

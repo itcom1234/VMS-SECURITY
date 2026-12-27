@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Activity, Bell, Cctv, LayoutGrid, Settings } from 'lucide-react';
+import { Activity, Bell, Cctv, LayoutGrid, Search, Settings } from 'lucide-react';
 import { authApi, clearToken, getToken, User } from '@/lib/api';
 
 const nav = [
@@ -12,6 +12,7 @@ const nav = [
   { href: '/incidents', label: 'Stream Health', icon: Activity },
   { href: '/cameras', label: 'Cameras', icon: Cctv },
   { href: '/alerts', label: 'AI Alerts', icon: Bell },
+  { href: '/search', label: 'Smart Search', icon: Search },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

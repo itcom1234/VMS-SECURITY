@@ -1,8 +1,6 @@
 """
-VMS AI worker — MVP stub.
-
-Next step: sample frames from MediaMTX (RTSP/HLS), run ONNX/YOLO, post real scores.
-See docs/ai-worker-contract.md in repo root README.
+VMS AI worker — stub anomaly scores plus local recording indexer.
+Visual search uses clothing color, hats, and markings. It does not claim identity.
 """
 
 from __future__ import annotations
@@ -15,9 +13,12 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from app.indexer import poll_and_index
+
 API_URL = os.environ.get("API_INTERNAL_URL", "http://localhost:3001")
 WORKER_KEY = os.environ.get("WORKER_API_KEY", "dev-worker-key-change-me")
 INTERVAL = float(os.environ.get("SAMPLE_INTERVAL_SEC", "20"))
+INDEX_INTERVAL = float(os.environ.get("INDEX_INTERVAL_SEC", "8"))
 
 
 async def poll_and_score(client: httpx.AsyncClient) -> None:
@@ -33,7 +34,6 @@ async def poll_and_score(client: httpx.AsyncClient) -> None:
     for cam in cameras:
         if not cam.get("aiEnabled"):
             continue
-        # Stub: pseudo motion / object-presence score until ONNX pipeline lands
         score = round(random.uniform(0.35, 0.95), 3)
         labels = ["stub_motion", "stub_object"] if score > 0.6 else ["normal"]
         payload = {
@@ -63,21 +63,42 @@ async def poll_and_score(client: httpx.AsyncClient) -> None:
 async def scheduler() -> None:
     await asyncio.sleep(5)
     async with httpx.AsyncClient() as client:
+        last_index = 0.0
+        loop = asyncio.get_event_loop()
         while True:
             await poll_and_score(client)
+            now = loop.time()
+            if now - last_index >= INDEX_INTERVAL:
+                await poll_and_index(client)
+                last_index = now
             await asyncio.sleep(INTERVAL)
+
+
+async def index_loop() -> None:
+    await asyncio.sleep(3)
+    async with httpx.AsyncClient() as client:
+        while True:
+            await poll_and_index(client)
+            await asyncio.sleep(INDEX_INTERVAL)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    task = asyncio.create_task(scheduler())
+    score_task = asyncio.create_task(scheduler())
+    index_task = asyncio.create_task(index_loop())
     yield
-    task.cancel()
+    score_task.cancel()
+    index_task.cancel()
 
 
-app = FastAPI(title="VMS AI Worker (stub)", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="VMS AI Worker", version="0.2.0", lifespan=lifespan)
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "stub", "onnx": "not_loaded"}
+    return {
+        "status": "ok",
+        "mode": "stub+indexer",
+        "onnx": "not_loaded",
+        "identity": False,
+    }

@@ -61,7 +61,12 @@ services:
       MTX_HLS_PUBLIC_URL: ${NEXT_PUBLIC_MTX_HLS_URL:-http://localhost:8888}
       MTX_WEBRTC_PUBLIC_URL: ${NEXT_PUBLIC_MTX_WEBRTC_URL:-http://localhost:8889}
       WORKER_API_KEY: ${WORKER_API_KEY:-dev-worker-key-change-me}
+      RECORDINGS_DIR: /data/recordings
+      MTX_RTSP_URL: rtsp://mediamtx:8554
+      RECORD_SEGMENT_SEC: "20"
       PORT: 3001
+    volumes:
+      - recordings:/data/recordings
     depends_on:
       postgres:
         condition: service_healthy
@@ -112,6 +117,10 @@ services:
       API_INTERNAL_URL: http://api:3001
       WORKER_API_KEY: ${WORKER_API_KEY:-dev-worker-key-change-me}
       SAMPLE_INTERVAL_SEC: "15"
+      RECORDINGS_DIR: /data/recordings
+      INDEX_INTERVAL_SEC: "8"
+    volumes:
+      - recordings:/data/recordings
     depends_on:
       redis:
         condition: service_healthy
@@ -120,3 +129,4 @@ services:
 
 volumes:
   pgdata:
+  recordings:
