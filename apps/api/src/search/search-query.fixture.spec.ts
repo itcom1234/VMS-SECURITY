@@ -35,6 +35,7 @@ const fixture: SearchHit[] = [
     observedAt: '2026-12-27T01:00:04.000Z',
     upperColor: 'red',
     hasHat: true,
+    hatColor: 'white',
     markings: ['hat', 'dark_upper'],
   }),
   hit({
@@ -43,6 +44,7 @@ const fixture: SearchHit[] = [
     observedAt: '2026-12-27T01:00:07.000Z',
     upperColor: 'red',
     hasHat: true,
+    hatColor: 'white',
     markings: ['hat', 'dark_upper'],
   }),
   hit({
@@ -51,6 +53,7 @@ const fixture: SearchHit[] = [
     observedAt: '2026-12-27T01:00:02.000Z',
     upperColor: 'black',
     hasHat: true,
+    hatColor: 'white',
     markings: ['hat', 'dark_upper'],
   }),
   hit({
@@ -67,6 +70,7 @@ const fixture: SearchHit[] = [
     observedAt: '2026-12-27T01:00:11.000Z',
     upperColor: 'blue',
     hasHat: true,
+    hatColor: 'green',
     markings: ['hat'],
   }),
 ];
@@ -124,6 +128,18 @@ test('fixture: nearby same-camera same-attribute hits are deduped', () => {
   assert.equal(
     results.some((r) => r.id === 'a1'),
     true,
+  );
+});
+
+test('fixture: white hat query keeps chronological cameras and skips green hats', () => {
+  const filters = normalizeFilters({
+    hasHat: 'true',
+    hatColors: 'white',
+  });
+  const results = applySearch(fixture, filters);
+  assert.deepEqual(
+    results.map((r) => r.id),
+    ['b1', 'a1'],
   );
 });
 

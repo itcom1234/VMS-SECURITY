@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { createReadStream, existsSync } from 'fs';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseSearchIntent } from './search-intent';
 import {
   applySearch,
   MAX_SEARCH_CAMERAS,
@@ -18,17 +19,41 @@ export class SearchService {
   vocabulary() {
     return {
       upperColors: UPPER_COLORS,
+      hatColors: UPPER_COLORS,
       markings: MARKINGS,
       maxCameras: MAX_SEARCH_CAMERAS,
       identityClaim: false,
+      examples: ['topi', 'pake topi putih', 'baju merah', 'white hat', 'backpack'],
       note: 'Results describe clothing color, hats, and other visible markings. They are not identity matches.',
     };
   }
 
   async search(query: Record<string, string | undefined>) {
+    const parsed = query.q?.trim() ? parseSearchIntent(query.q) : null;
+    if (parsed && !parsed.understood) {
+      return {
+        identityClaim: false,
+        camerasSearched: 0,
+        total: 0,
+        items: [],
+        query: parsed.raw,
+        parsed,
+      };
+    }
+
+    const merged = {
+      ...query,
+      upperColors: query.upperColors || parsed?.upperColors.join(',') || undefined,
+      hatColors: query.hatColors || parsed?.hatColors.join(',') || undefined,
+      hasHat:
+        query.hasHat ??
+        (parsed?.hasHat === undefined ? undefined : String(parsed.hasHat)),
+      markings: query.markings || parsed?.markings.join(',') || undefined,
+    };
+
     let filters;
     try {
-      filters = normalizeFilters(query);
+      filters = normalizeFilters(merged);
     } catch (err) {
       if (err instanceof SearchQueryError) {
         throw new BadRequestException(err.message);
@@ -84,6 +109,8 @@ export class SearchService {
       identityClaim: false,
       camerasSearched: cameraIds.length,
       total: results.length,
+      query: parsed?.raw ?? null,
+      parsed,
       items: results.map((hit) => ({
         id: hit.id,
         clipId: hit.clipId,
@@ -95,6 +122,7 @@ export class SearchService {
         upperColor: hit.upperColor,
         lowerColor: hit.lowerColor,
         hasHat: hit.hasHat,
+        hatColor: hit.hatColor,
         markings: hit.markings,
         thumbnailUrl: `/recordings/hits/${hit.id}/thumbnail`,
         clipUrl: `/recordings/clips/${hit.clipId}/media`,

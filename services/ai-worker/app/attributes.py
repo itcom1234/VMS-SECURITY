@@ -28,6 +28,7 @@ class FigureHit:
     has_hat: bool
     markings: list[str]
     bbox: tuple[int, int, int, int]
+    hat_color: str | None = None
     identity_claim: bool = False
 
 
@@ -163,6 +164,15 @@ def detect_hat(rgb: np.ndarray, box: tuple[int, int, int, int]) -> bool:
     return abs(head_v - face_v) > 0.18
 
 
+def detect_hat_color(rgb: np.ndarray, box: tuple[int, int, int, int], has_hat: bool) -> str | None:
+    if not has_hat:
+        return None
+    head = _region(rgb, box, 0.0, 0.22)
+    if head.size == 0:
+        return None
+    return classify_rgb(_median_color(head))
+
+
 def markings_for(upper_color: str, has_hat: bool, torso: np.ndarray) -> list[str]:
     marks: list[str] = []
     if has_hat:
@@ -205,6 +215,7 @@ def analyze_frame(rgb: np.ndarray) -> list[FigureHit]:
                 upper_color=upper,
                 lower_color=lower,
                 has_hat=has_hat,
+                hat_color=detect_hat_color(rgb, box, has_hat),
                 markings=markings_for(upper, has_hat, torso),
                 bbox=box,
                 identity_claim=False,

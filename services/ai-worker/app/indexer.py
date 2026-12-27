@@ -70,7 +70,7 @@ def index_clip(clip: dict) -> dict:
         for offset_ms, frame_path in frames:
             figures = analyze_frame(load_rgb(str(frame_path)))
             for figure in figures:
-                sig = (figure.upper_color, figure.has_hat)
+                sig = (figure.upper_color, figure.has_hat, figure.hat_color)
                 if sig == last_sig and offset_ms - last_offset < 8000:
                     continue
                 last_sig = sig
@@ -83,6 +83,7 @@ def index_clip(clip: dict) -> dict:
                         "upperColor": figure.upper_color,
                         "lowerColor": figure.lower_color,
                         "hasHat": figure.has_hat,
+                        "hatColor": figure.hat_color,
                         "markings": figure.markings,
                         "thumbnailPath": str(thumb),
                         "bbox": {

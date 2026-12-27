@@ -178,6 +178,7 @@ export type SearchHit = {
   upperColor: string;
   lowerColor?: string | null;
   hasHat: boolean;
+  hatColor?: string | null;
   markings: string[];
   thumbnailUrl: string;
   clipUrl: string;
@@ -188,6 +189,17 @@ export type SearchResult = {
   identityClaim: false;
   camerasSearched: number;
   total: number;
+  query?: string | null;
+  parsed?: {
+    raw: string;
+    understood: boolean;
+    leftover: string[];
+    hasHat?: boolean;
+    upperColors: string[];
+    hatColors: string[];
+    markings: string[];
+    summary: string;
+  } | null;
   items: SearchHit[];
 };
 
@@ -210,9 +222,11 @@ export const searchApi = {
   vocabulary: () =>
     api<{
       upperColors: string[];
+      hatColors?: string[];
       markings: string[];
       maxCameras: number;
       identityClaim: false;
+      examples?: string[];
       note: string;
     }>('/search/vocabulary'),
   recordings: (query: string) => api<SearchResult>(`/search/recordings?${query}`),

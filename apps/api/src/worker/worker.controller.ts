@@ -60,6 +60,7 @@ export class WorkerController {
             upperColor: item.upperColor,
             lowerColor: item.lowerColor,
             hasHat: item.hasHat,
+            hatColor: item.hasHat ? item.hatColor : null,
             markings: item.markings,
             thumbnailPath: item.thumbnailPath,
             bbox: item.bbox as object | undefined,

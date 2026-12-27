@@ -28,12 +28,14 @@ export type SearchHit = {
   offsetMs: number;
   upperColor: string;
   hasHat: boolean;
+  hatColor?: string | null;
   markings: string[];
 };
 
 export type SearchFilters = {
   cameraIds: string[];
   upperColors: string[];
+  hatColors: string[];
   hasHat?: boolean;
   markings: string[];
   from?: Date;
@@ -64,6 +66,7 @@ export function parseBool(value?: string | boolean): boolean | undefined {
 export function normalizeFilters(input: {
   cameraIds?: string | string[];
   upperColors?: string | string[];
+  hatColors?: string | string[];
   hasHat?: string | boolean;
   markings?: string | string[];
   from?: string;
@@ -79,6 +82,12 @@ export function normalizeFilters(input: {
   for (const color of upperColors) {
     if (!UPPER_COLORS.includes(color as (typeof UPPER_COLORS)[number])) {
       throw new SearchQueryError(`Unknown clothing color: ${color}`);
+    }
+  }
+  const hatColors = parseCsv(input.hatColors);
+  for (const color of hatColors) {
+    if (!UPPER_COLORS.includes(color as (typeof UPPER_COLORS)[number])) {
+      throw new SearchQueryError(`Unknown hat color: ${color}`);
     }
   }
   const markings = parseCsv(input.markings);
@@ -98,7 +107,8 @@ export function normalizeFilters(input: {
   return {
     cameraIds,
     upperColors,
-    hasHat: parseBool(input.hasHat),
+    hatColors,
+    hasHat: parseBool(input.hasHat) ?? (hatColors.length ? true : undefined),
     markings,
     from,
     to,
@@ -121,6 +131,10 @@ export function matchesHit(hit: SearchHit, filters: SearchFilters): boolean {
   }
   if (filters.hasHat === true && !hit.hasHat) return false;
   if (filters.hasHat === false && hit.hasHat) return false;
+  if (filters.hatColors.length) {
+    if (!hit.hasHat) return false;
+    if (!hit.hatColor || !filters.hatColors.includes(hit.hatColor)) return false;
+  }
   if (filters.markings.includes('hat') && !hit.hasHat) return false;
   const required = filters.markings.filter((m) => m !== 'hat');
   if (required.length && !required.every((m) => hit.markings.includes(m))) {

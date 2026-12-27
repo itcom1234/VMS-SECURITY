@@ -20,6 +20,7 @@ RED = (196, 28, 36)
 BLACK = (18, 18, 20)
 BLUE = (36, 72, 180)
 HAT = (28, 92, 48)
+WHITE_HAT = (240, 240, 240)
 
 
 def blank(h=160, w=120) -> np.ndarray:
@@ -42,7 +43,8 @@ def draw_person(
     # head
     frame[y + 10 : y + 28, x + 10 : x + 28] = SKIN
     if hat:
-        frame[y : y + 14, x + 6 : x + 32] = HAT
+        color = hat if isinstance(hat, tuple) else HAT
+        frame[y : y + 14, x + 6 : x + 32] = color
 
 
 class AttributeModelTests(unittest.TestCase):
@@ -59,6 +61,7 @@ class AttributeModelTests(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0].upper_color, "red")
         self.assertTrue(hits[0].has_hat)
+        self.assertEqual(hits[0].hat_color, "green")
         self.assertIn("hat", hits[0].markings)
         self.assertFalse(hits[0].identity_claim)
 
@@ -69,7 +72,17 @@ class AttributeModelTests(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0].upper_color, "black")
         self.assertFalse(hits[0].has_hat)
+        self.assertIsNone(hits[0].hat_color)
         self.assertIn("dark_upper", hits[0].markings)
+        self.assertFalse(hits[0].identity_claim)
+
+    def test_white_hat_color(self):
+        frame = blank()
+        draw_person(frame, 40, RED, hat=WHITE_HAT)
+        hits = analyze_frame(frame)
+        self.assertEqual(len(hits), 1)
+        self.assertTrue(hits[0].has_hat)
+        self.assertEqual(hits[0].hat_color, "white")
         self.assertFalse(hits[0].identity_claim)
 
     def test_two_figures_keep_separate_attributes(self):

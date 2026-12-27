@@ -141,7 +141,7 @@ docs/             AI worker contract
 | AI inference (ONNX/YOLO) | 🔶 Stub random scores |
 | ONVIF discovery (IP + credentials) | ✅ |
 | Recording / playback | ✅ Opt-in per camera; smart search indexes stored clips |
-| Smart search (clothing / hat / markings) | ✅ Local visual attributes, not identity |
+| Smart search (clothing / hat / markings) | ✅ One natural phrase, local visual attributes, not identity |
 | User management UI | 🔶 Settings stub |
 
 ## Smart recording search
@@ -149,13 +149,14 @@ docs/             AI worker contract
 Recording is **opt-in per camera** (`recordEnabled`). The API writes short MP4 segments from the MediaMTX restream into `RECORDINGS_DIR`. The Python worker samples those files and stores local visual attributes: upper clothing color (black, red, blue, …), hat, and markings such as dark/light upper or hi-vis. Search never claims identity.
 
 1. Admin → **Cameras** → enable **Record this camera**.
-2. Open **Smart Search**. Combine colors (OR), hat, markings (AND), time range, and up to 16 cameras.
-3. Results are chronological across the selected cameras, with thumbnails. **Jump to clip** opens the stored file at the matched offset.
+2. Open **Smart Search**. Type one phrase such as `topi` or `pake topi putih` (Indonesian or short English). Optional advanced filters stay collapsed.
+3. Results are chronological across up to 16 cameras, with thumbnails. **Jump to clip** opens the stored file at the matched offset.
 
 Tests:
 
 - Model (synthetic frames, not search fixtures): `cd services/ai-worker && python -m unittest tests.test_attributes_model`
 - Search fixtures (filter, chronology, dedupe, empty result, 16-camera cap): `cd apps/api && npm run test:search-fixture`
+- Phrase parser (Indonesian + English intent): `cd apps/api && npm run test:search-intent`
 
 ONNX pipeline: see [`docs/ai-worker-contract.md`](docs/ai-worker-contract.md).
 

@@ -25,6 +25,10 @@ export class IndexHitDto {
   @IsBoolean()
   hasHat: boolean;
 
+  @IsOptional()
+  @IsString()
+  hatColor?: string;
+
   @IsArray()
   @IsString({ each: true })
   markings: string[];
